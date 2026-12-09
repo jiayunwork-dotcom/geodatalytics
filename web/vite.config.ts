@@ -31,9 +31,28 @@ export default defineConfig({
       org: "kitware-data",
       project: "geodatalytics-client",
       authToken: process.env.SENTRY_AUTH_TOKEN,
+      // Standard Sentry env var (also read automatically by the plugin when
+      // `url` is omitted); pointing it at a mock receiver is how the build
+      // matrix in `tests/sourcemap-regression.test.mjs` exercises uploads.
+      url: process.env.SENTRY_URL,
+      // The plugin's own telemetry must never reach a test receiver and only
+      // adds noise/time to the build.
+      telemetry: false,
       release: {
         // Defined by: https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables
         name: process.env.CF_PAGES_COMMIT_SHA,
+      },
+      // A rejected upload (e.g. an invalid token or a 4xx/5xx from Sentry)
+      // must not fail the Pages build: the source maps are still produced and
+      // `scripts/sanitize-dist.mjs` keeps `dist` clean regardless. The handler
+      // therefore only reports the failure loudly on the terminal and returns
+      // normally so `vite build` exits successfully.
+      errorHandler: (error) => {
+        console.error(
+          `[sentry-sourcemaps] Sentry release/source-map upload failed; ` +
+            `the build continues and no source maps are published: ${error?.message ?? error}`,
+        );
+        console.error(error);
       },
     }),
   ],
@@ -43,6 +62,10 @@ export default defineConfig({
     },
   },
   server: {
+    // Bind all interfaces so `npm run serve` is reachable via both
+    // 127.0.0.1 and localhost: the default localhost binding can be IPv6-only
+    // (::1), which makes Node's fetch to http://localhost:8080 refuse.
+    host: true,
     port: 8080,
     strictPort: true,
   },

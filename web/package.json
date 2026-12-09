@@ -6,7 +6,8 @@
   "scripts": {
     "serve": "vite",
     "serve:prod": "vite preview",
-    "build": "vite build",
+    "build": "vite build && node scripts/upload-sourcemaps.mjs && node scripts/sanitize-dist.mjs",
+    "test:sourcemaps": "node --test tests/sourcemap-regression.test.mjs",
     "test:format": "prettier --experimental-cli --check .",
     "test:lint": "eslint --no-fix .",
     "test:type": "vue-tsc --build",
@@ -44,6 +45,7 @@
     "vuetify": "4.2.1"
   },
   "devDependencies": {
+    "@jridgewell/trace-mapping": "0.3.31",
     "@sentry/vite-plugin": "11.11.0",
     "@tsconfig/node24": "24.0.5",
     "@types/chroma-js": "3.1.3",
